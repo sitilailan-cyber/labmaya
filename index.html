@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Maya — Regresi Linear</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#0c1210;--card:#131e18;--fg:#e8e0d4;--muted:#7a8a82;--accent:#e8a825;--accent2:#f0b830;--success:#22c55e;--danger:#ef4444;--border:#243029;--dev-accent:#dc2626;--dev-glow:rgba(220,38,38,.35)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Sans 3',sans-serif;background:var(--bg);color:var(--fg);width:100vw;height:100vh;overflow:hidden;user-select:none}
+.font-display{font-family:'Playfair Display',serif}
+
+/* ===== SPLASH SCREEN ===== */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s cubic-bezier(.4,0,.2,1),transform .8s cubic-bezier(.4,0,.2,1)}
+#splash.hide{opacity:0;transform:scale(1.08);pointer-events:none}
+#splashBg{position:absolute;inset:0;z-index:0}
+#splashBg::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#0f0a2e 0%,#1a0e3a 30%,#2d1b69 60%,#4a1a6b 100%)}
+#splashBg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(120,80,220,.25) 0%,transparent 60%),radial-gradient(ellipse at 30% 70%,rgba(200,100,180,.15) 0%,transparent 50%)}
+.splash-img-wrap{position:relative;z-index:1;width:180px;height:180px;margin-bottom:1.5rem;animation:floatIcon 3s ease-in-out infinite}
+@keyframes floatIcon{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.splash-img-wrap img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 32px rgba(140,80,220,.5)) drop-shadow(0 2px 8px rgba(200,100,180,.3))}
+.splash-glow{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(160,100,240,.2) 0%,transparent 70%);animation:pulseGlow 2.5s ease-in-out infinite}
+@keyframes pulseGlow{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.15);opacity:.8}}
+.splash-title{position:relative;z-index:1;font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:900;letter-spacing:.04em;background:linear-gradient(135deg,#c4b5fd 0%,#f0abfc 50%,#fda4af 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.3rem;text-align:center}
+.splash-sub{position:relative;z-index:1;font-size:.85rem;color:rgba(196,181,253,.6);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2.2rem;font-weight:600}
+.splash-loader{position:relative;z-index:1;width:260px;margin-bottom:1.5rem}
+.splash-bar-bg{width:100%;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.splash-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#818cf8,#c084fc,#f0abfc);border-radius:2px;transition:width .3s ease;box-shadow:0 0 12px rgba(192,132,252,.5)}
+.splash-load-text{display:flex;justify-content:space-between;margin-top:.5rem;font-size:.7rem;color:rgba(196,181,253,.45);font-weight:600}
+.splash-load-step{font-size:.72rem;color:rgba(196,181,253,.55);min-height:1.2em;margin-top:.35rem;transition:opacity .2s}
+#startBtn{position:relative;z-index:1;padding:.7rem 2.8rem;border:none;border-radius:.6rem;font-family:'Source Sans 3',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;color:#1a0e3a;background:linear-gradient(135deg,#c4b5fd,#f0abfc,#fda4af);box-shadow:0 4px 24px rgba(192,132,252,.35),0 0 60px rgba(192,132,252,.1);opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease,box-shadow .2s;pointer-events:none;letter-spacing:.03em}
+#startBtn.show{opacity:1;transform:translateY(0);pointer-events:auto}
+#startBtn:hover{box-shadow:0 6px 32px rgba(192,132,252,.5),0 0 80px rgba(192,132,252,.15);transform:translateY(-2px)}
+#startBtn:active{transform:scale(.97) translateY(0)}
+.splash-particles{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.s-dot{position:absolute;border-radius:50%;opacity:0;animation:sFloat linear infinite}
+@keyframes sFloat{0%{opacity:0;transform:translateY(0) scale(0)}10%{opacity:.6}90%{opacity:.6}100%{opacity:0;transform:translateY(-100vh) scale(1)}}
+
+/* ===== MAIN APP ===== */
+#mainApp{width:100%;height:100%;display:flex;flex-direction:column;opacity:0;transition:opacity .6s ease .3s}
+#mainApp.show{opacity:1}
+.custom-scroll::-webkit-scrollbar{width:4px}
+.custom-scroll::-webkit-scrollbar-track{background:transparent}
+.custom-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tab-btn{position:relative;padding:.55rem 1rem;font-weight:600;color:var(--muted);transition:all .3s;cursor:pointer;border:none;background:none;font-size:.85rem;font-family:'Source Sans 3',sans-serif}
+.tab-btn:hover{color:var(--fg)}.tab-btn.active{color:var(--accent)}
+.tab-btn.active::after{content:'';position:absolute;bottom:-2px;left:10%;width:80%;height:3px;background:var(--accent);border-radius:2px;animation:slideIn .3s ease}
+@keyframes slideIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tab-content{display:none;height:100%;opacity:0}.tab-content.active{display:flex;animation:fadeUp .35s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.btn{font-family:'Source Sans 3',sans-serif;font-size:.82rem;font-weight:600;padding:.45rem 1rem;border-radius:.5rem;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:var(--accent);color:#0c1210}.btn-primary:hover{background:var(--accent2);box-shadow:0 4px 18px rgba(232,168,37,.3);transform:translateY(-1px)}
+.btn-danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}.btn-danger:hover{background:var(--danger);color:#fff;transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--fg);border:1.5px solid var(--border)}.btn-outline:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.btn-sm{padding:.35rem .7rem;font-size:.78rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:.7rem;padding:1rem}
+.formula{background:rgba(232,168,37,.07);border:1px solid rgba(232,168,37,.2);border-radius:.5rem;padding:.55rem .9rem;font-family:'Courier New',monospace;font-size:.92rem;color:var(--accent);text-align:center}
+.toggle{position:relative;width:38px;height:20px;background:var(--border);border-radius:10px;cursor:pointer;transition:background .3s;flex-shrink:0}
+.toggle.on{background:var(--success)}.toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .3s}.toggle.on::after{transform:translateX(18px)}
+.scenario-btn{padding:.35rem .7rem;border-radius:.4rem;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:'Source Sans 3',sans-serif;font-size:.76rem;transition:all .2s}
+.scenario-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(232,168,37,.08)}
+.scenario-btn:hover{border-color:var(--accent);color:var(--fg)}
+.lkpd-input{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:.4rem;padding:.4rem .6rem;color:var(--fg);font-family:'Source Sans 3',sans-serif;font-size:.82rem;resize:none;transition:border-color .2s}
+.lkpd-input:focus{outline:none;border-color:var(--accent)}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#0c1210;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0}
+.toast{position:fixed;top:1rem;right:1rem;padding:.6rem 1.1rem;border-radius:.5rem;font-size:.82rem;font-weight:600;z-index:1000;transform:translateX(130%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.toast.show{transform:translateX(0)}
+.toast-ok{background:#14532d;color:#bbf7d0;border:1px solid #22c55e}
+.toast-warn{background:#713f12;color:#fef08a;border:1px solid #eab308}
+.toast-err{background:#7f1d1d;color:#fecaca;border:1px solid #ef4444}
+.glow{position:fixed;border-radius:50%;filter:blur(100px);opacity:.06;pointer-events:none;z-index:0}
+#simCanvas{border-radius:.7rem;cursor:crosshair;display:block}
+.particle{position:fixed;width:2px;height:2px;background:var(--accent);border-radius:50%;pointer-events:none;opacity:0;animation:floatP 10s infinite}
+@keyframes floatP{0%{opacity:0;transform:translateY(100vh) scale(0)}8%{opacity:.4}92%{opacity:.4}100%{opacity:0;transform:translateY(-10vh) scale(1)}}
+.interp-row{display:flex;justify-content:space-between;padding:.3rem .5rem;border-radius:.3rem;font-size:.8rem}.interp-row:nth-child(odd){background:rgba(255,255,255,.02)}
+
+/* ===== PENGEMBANG TAB — Custom Styles ===== */
+.dev-container{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:1.5rem 2rem;gap:2.5rem}
+.dev-photo-section{position:relative;flex-shrink:0}
+.dev-photo-ring{width:200px;height:200px;border-radius:50%;padding:4px;background:conic-gradient(from 0deg,#dc2626,#f97316,#eab308,#22c55e,#3b82f6,#8b5cf6,#dc2626);animation:ringRotate 6s linear infinite;position:relative}
+@keyframes ringRotate{to{background:conic-gradient(from 360deg,#dc2626,#f97316,#eab308,#22c55e,#3b82f6,#8b5cf6,#dc2626)}}
+.dev-photo-ring::before{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--card);z-index:0}
+.dev-photo-ring img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.dev-photo-glow{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,var(--dev-glow) 0%,transparent 70%);animation:devPulse 3s ease-in-out infinite;pointer-events:none}
+@keyframes devPulse{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.12);opacity:.7}}
+.dev-photo-dots{position:absolute;inset:-35px;pointer-events:none}
+.dev-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--dev-accent);opacity:.5;animation:devDotFloat 4s ease-in-out infinite}
+.dev-dot:nth-child(1){top:5%;left:15%;animation-delay:0s}
+.dev-dot:nth-child(2){top:10%;right:10%;animation-delay:.8s}
+.dev-dot:nth-child(3){bottom:8%;left:20%;animation-delay:1.5s}
+.dev-dot:nth-child(4){bottom:5%;right:18%;animation-delay:2.2s}
+.dev-dot:nth-child(5){top:50%;left:-5%;animation-delay:0.4s}
+.dev-dot:nth-child(6){top:50%;right:-5%;animation-delay:1.2s}
+@keyframes devDotFloat{0%,100%{transform:translateY(0) scale(1);opacity:.4}50%{transform:translateY(-8px) scale(1.3);opacity:.8}}
+.dev-info-section{max-width:420px}
+.dev-name{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;line-height:1.2;margin-bottom:.15rem;color:var(--fg)}
+.dev-degree{font-size:.95rem;font-weight:600;color:var(--dev-accent);margin-bottom:.15rem;letter-spacing:.02em}
+.dev-role{font-size:.82rem;color:var(--muted);margin-bottom:1rem;font-weight:400}
+.dev-divider{width:60px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--dev-accent),#f97316);margin-bottom:1rem}
+.dev-bio{font-size:.85rem;color:var(--muted);line-height:1.7;margin-bottom:1.1rem}
+.dev-badges{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.2rem}
+.dev-badge{font-size:.72rem;padding:.3rem .7rem;border-radius:2rem;border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;gap:.35rem;transition:all .25s;background:rgba(255,255,255,.01)}
+.dev-badge:hover{border-color:var(--dev-accent);color:var(--dev-accent);background:rgba(220,38,38,.05)}
+.dev-badge i{font-size:.7rem}
+.dev-footer{display:flex;align-items:center;gap:.8rem;font-size:.72rem;color:var(--border)}
+.dev-footer-line{width:30px;height:1px;background:var(--border)}
+</style>
+</head>
+<body>
+
+<!-- ===== SPLASH SCREEN ===== -->
+<div id="splash">
+  <div id="splashBg"></div>
+  <div class="splash-particles" id="splashParticles"></div>
+  <div class="splash-img-wrap">
+    <div class="splash-glow"></div>
+    <img src="https://z-cdn-media.chatglm.cn/files/3913d4d8-3be1-4b12-b6d5-649c270b193d.png?auth_key=1882112856-1b5797735b514325b4d09aa8f0239997-0-909d73de722c15cd3011d9b19ac48951" alt="Regresi Linear Icon">
+  </div>
+  <div class="splash-title">Regresi Linear</div>
+  <div class="splash-sub">Lab Maya Interaktif &middot; Fase F</div>
+  <div class="splash-loader">
+    <div class="splash-bar-bg"><div class="splash-bar-fill" id="splashFill"></div></div>
+    <div class="splash-load-text">
+      <span id="splashPct">0%</span>
+      <span id="splashStatus">Memulai...</span>
+    </div>
+    <div class="splash-load-step" id="splashStep"></div>
+  </div>
+  <button id="startBtn" onclick="startApp()">Mulai Eksperimen</button>
+</div>
+
+<!-- ===== MAIN APPLICATION ===== -->
+<div id="mainApp">
+  <div class="glow" style="width:400px;height:400px;background:#e8a825;top:-100px;left:-100px"></div>
+  <div class="glow" style="width:350px;height:350px;background:#22c55e;bottom:-80px;right:-80px"></div>
+  <div id="particles"></div>
+  <div id="toast" class="toast"></div>
+
+  <div style="display:flex;flex-direction:column;height:100vh;position:relative;z-index:1">
+    <!-- Header -->
+    <header style="height:52px;display:flex;align-items:center;padding:0 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(12,18,16,.8);backdrop-filter:blur(10px)">
+      <div style="display:flex;align-items:center;gap:.7rem">
+        <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#d97706);display:flex;align-items:center;justify-content:center">
+          <i class="fas fa-flask" style="color:#0c1210;font-size:.85rem"></i>
+        </div>
+        <div>
+          <div class="font-display" style="font-size:1.05rem;font-weight:700;line-height:1.1;letter-spacing:.02em">Lab Maya Regresi Linear</div>
+          <div style="font-size:.65rem;color:var(--muted);letter-spacing:.05em">FASE F &middot; SMA KELAS XII</div>
+        </div>
+      </div>
+      <button id="soundToggle" onclick="toggleSound()" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;transition:color .2s" title="Aktif/Nonaktifkan Suara">
+        <i class="fas fa-volume-high"></i>
+      </button>
+    </header>
+
+    <!-- Tab bar -->
+    <nav style="height:40px;display:flex;align-items:center;padding:0 1.5rem;gap:.2rem;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(12,18,16,.5)">
+      <button class="tab-btn active" onclick="switchTab('teori')"><i class="fas fa-book-open" style="margin-right:.35rem;font-size:.75rem"></i>Teori</button>
+      <button class="tab-btn" onclick="switchTab('prosedur')"><i class="fas fa-list-ol" style="margin-right:.35rem;font-size:.75rem"></i>Prosedur</button>
+      <button class="tab-btn" onclick="switchTab('simulasi')"><i class="fas fa-chart-line" style="margin-right:.35rem;font-size:.75rem"></i>Simulasi</button>
+      <button class="tab-btn" onclick="switchTab('lkpd')"><i class="fas fa-pen-to-square" style="margin-right:.35rem;font-size:.75rem"></i>LKPD</button>
+      <button class="tab-btn" onclick="switchTab('pengembang')"><i class="fas fa-code" style="margin-right:.35rem;font-size:.75rem"></i>Pengembang</button>
+    </nav>
+
+    <!-- Konten tab -->
+    <div style="flex:1;overflow:hidden;position:relative">
+
+      <!-- ===== TEORI ===== -->
+      <div id="tab-teori" class="tab-content active" style="flex-direction:row;gap:1.2rem;padding:1.2rem 1.5rem">
+        <div class="custom-scroll" style="flex:1.1;overflow-y:auto;padding-right:.5rem">
+          <h2 class="font-display" style="font-size:1.4rem;font-weight:900;margin-bottom:.8rem">Apa Itu Regresi Linear?</h2>
+          <p style="color:var(--muted);font-size:.88rem;line-height:1.7;margin-bottom:1rem"><strong style="color:var(--fg)">Regresi linear</strong> adalah metode statistik yang digunakan untuk memodelkan hubungan antara dua variabel kuantitatif. Tujuannya adalah menemukan garis lurus yang <em>paling sesuai</em> (best fit) dengan data pengamatan, sehingga dapat digunakan untuk memprediksi nilai variabel dependen (<strong style="color:var(--accent)">Y</strong>) berdasarkan variabel independen (<strong style="color:var(--accent)">X</strong>).</p>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-square-root-variable" style="color:var(--accent);margin-right:.4rem"></i>Persamaan Garis Regresi</h3>
+          <div class="formula" style="margin-bottom:.4rem;font-size:1.1rem">y&#770; = ax + b</div>
+          <p style="color:var(--muted);font-size:.82rem;margin-bottom:1rem">di mana <strong style="color:var(--fg)">y&#770;</strong> adalah nilai prediksi, <strong style="color:var(--fg)">a</strong> adalah kemiringan (slope), dan <strong style="color:var(--fg)">b</strong> adalah intercept (titik potong sumbu-Y).</p>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-calculator" style="color:var(--accent);margin-right:.4rem"></i>Metode Kuadrat Terkecil (MQT)</h3>
+          <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-bottom:.6rem">Metode ini meminimalkan jumlah kuadrat selisih (residual) antara nilai observasi dan nilai prediksi:</p>
+          <div class="formula" style="margin-bottom:.4rem">a = (n&Sigma;xy &minus; &Sigma;x&Sigma;y) / (n&Sigma;x&sup2; &minus; (&Sigma;x)&sup2;)</div>
+          <div class="formula" style="margin-bottom:1rem">b = y&#772; &minus; ax&#772;</div>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-link" style="color:var(--accent);margin-right:.4rem"></i>Koefisien Korelasi Pearson (r)</h3>
+          <div class="formula" style="margin-bottom:.4rem">r = (n&Sigma;xy &minus; &Sigma;x&Sigma;y) / &radic;[(n&Sigma;x&sup2;&minus;(&Sigma;x)&sup2;)(n&Sigma;y&sup2;&minus;(&Sigma;y)&sup2;)]</div>
+          <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-bottom:1rem">Nilai <strong style="color:var(--fg)">r</strong> berkisar antara &minus;1 hingga +1. Tanda menunjukkan arah hubungan, magnitude menunjukkan kekuatan.</p>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-bullseye" style="color:var(--accent);margin-right:.4rem"></i>Koefisien Determinasi (R&sup2;)</h3>
+          <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-bottom:1rem"><strong style="color:var(--fg)">R&sup2; = r&sup2;</strong> menunjukkan proporsi variasi Y yang dapat dijelaskan oleh variabel X. Jika R&sup2; = 0,85, artinya 85% variasi Y dijelaskan oleh X, sisanya 15% dipengaruhi faktor lain.</p>
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.5rem"><i class="fas fa-triangle-exclamation" style="color:var(--accent);margin-right:.4rem"></i>Syarat Penerapan</h3>
+          <ul style="color:var(--muted);font-size:.85rem;line-height:1.8;padding-left:1.2rem;margin-bottom:.5rem">
+            <li>Hubungan antara X dan Y bersifat <strong style="color:var(--fg)">linear</strong></li>
+            <li>Residual berdistribusi <strong style="color:var(--fg)">normal</strong> dengan rata-rata nol</li>
+            <li>Varian residual <strong style="color:var(--fg)">konstan</strong> (homoskedastisitas)</li>
+            <li>Data bersifat <strong style="color:var(--fg)">independen</strong> satu sama lain</li>
+          </ul>
+        </div>
+        <div style="flex:.55;display:flex;flex-direction:column;gap:.8rem">
+          <div class="card">
+            <div style="font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.06em">Interpretasi |r|</div>
+            <div class="interp-row"><span style="color:var(--muted)">0,00 – 0,19</span><span style="color:var(--danger)">Sangat Lemah</span></div>
+            <div class="interp-row"><span style="color:var(--muted)">0,20 – 0,39</span><span style="color:#f97316">Lemah</span></div>
+            <div class="interp-row"><span style="color:var(--muted)">0,40 – 0,59</span><span style="color:var(--accent)">Sedang</span></div>
+            <div class="interp-row"><span style="color:var(--muted)">0,60 – 0,79</span><span style="color:#84cc16">Kuat</span></div>
+            <div class="interp-row"><span style="color:var(--muted)">0,80 – 1,00</span><span style="color:var(--success)">Sangat Kuat</span></div>
+          </div>
+          <div class="card">
+            <div style="font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.06em">Konsep Kunci</div>
+            <div style="font-size:.82rem;color:var(--muted);line-height:1.7">
+              <p style="margin-bottom:.5rem"><strong style="color:var(--fg)">Residual (e)</strong> = selisih antara nilai observasi (y) dengan nilai prediksi (y&#770;). Semakin kecil residual, semakin baik model.</p>
+              <p style="margin-bottom:.5rem"><strong style="color:var(--fg)">Positif r</strong> = hubungan searah (X naik, Y cenderung naik).</p>
+              <p><strong style="color:var(--fg)">Negatif r</strong> = hubungan berlawanan arah (X naik, Y cenderung turun).</p>
+            </div>
+          </div>
+          <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+            <i class="fas fa-lightbulb" style="font-size:2rem;color:var(--accent);margin-bottom:.5rem;opacity:.7"></i>
+            <p style="font-size:.82rem;color:var(--muted);line-height:1.6">Regresi linear <strong style="color:var(--fg)">tidak selalu berarti kausalitas</strong>. Korelasi yang tinggi bukan bukti bahwa X menyebabkan Y.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PROSEDUR ===== -->
+      <div id="tab-prosedur" class="tab-content" style="flex-direction:column;align-items:center;justify-content:center;padding:1.5rem 2rem">
+        <div style="max-width:700px;width:100%">
+          <h2 class="font-display" style="font-size:1.3rem;font-weight:900;margin-bottom:.3rem;text-align:center">Prosedur Percobaan</h2>
+          <p style="color:var(--muted);font-size:.85rem;text-align:center;margin-bottom:1.5rem">Ikuti langkah-langkah berikut untuk menyelesaikan lab maya ini</p>
+          <div style="display:flex;flex-direction:column;gap:.7rem">
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">1</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Pilih Skenario Data</div><div style="color:var(--muted);font-size:.83rem">Buka tab <strong style="color:var(--accent)">Simulasi</strong>, lalu pilih salah satu skenario: Jam Belajar vs Nilai Ujian, Suhu vs Penjualan Es Krim, atau Bebas.</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">2</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Tambahkan Titik Data</div><div style="color:var(--muted);font-size:.83rem">Klik pada bidang koordinat untuk menambahkan titik data. Gunakan tombol <strong style="color:var(--accent)">Tambah Acak</strong> untuk mengisi data secara otomatis.</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">3</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Amati Garis Regresi</div><div style="color:var(--muted);font-size:.83rem">Garis regresi akan muncul secara otomatis (minimal 2 titik). Perhatikan bagaimana garis menyesuaikan saat data ditambahkan.</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">4</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Aktifkan Residual</div><div style="color:var(--muted);font-size:.83rem">Nyalakan toggle <strong style="color:var(--accent)">Tampilkan Residual</strong> untuk melihat jarak vertikal setiap titik ke garis regresi.</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">5</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Catat Hasil Statistik</div><div style="color:var(--muted);font-size:.83rem">Perhatikan panel statistik: persamaan garis (y&#770; = ax + b), koefisien korelasi (r), dan koefisien determinasi (R&sup2;).</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">6</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Isi LKPD</div><div style="color:var(--muted);font-size:.83rem">Buka tab <strong style="color:var(--accent)">LKPD</strong>, gunakan tombol <strong style="color:var(--accent)">Isi Otomatis</strong> untuk mengisi data dari simulasi, lalu jawab pertanyaan analisis.</div></div></div>
+            <div class="card" style="display:flex;align-items:flex-start;gap:.8rem"><div class="step-num">7</div><div><div style="font-weight:700;font-size:.9rem;margin-bottom:.15rem">Eksperimen Lebih Lanjut</div><div style="color:var(--muted);font-size:.83rem">Coba tambahkan titik <em>outlier</em> (jauh dari garis) dan amati bagaimana itu mempengaruhi r dan R&sup2;. Diskusikan temuanmu!</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SIMULASI ===== -->
+      <div id="tab-simulasi" class="tab-content" style="flex-direction:row;gap:1rem;padding:1rem 1.2rem">
+        <div style="flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0">
+          <div style="display:flex;align-items:center;gap:.6rem;font-size:.75rem;color:var(--muted)">
+            <i class="fas fa-mouse-pointer" style="color:var(--accent)"></i> Klik kiri: tambah titik &nbsp;|&nbsp; <i class="fas fa-hand-pointer" style="color:var(--danger)"></i> Klik titik: hapus titik
+          </div>
+          <div id="canvasWrap" style="flex:1;position:relative;min-height:0"><canvas id="simCanvas"></canvas></div>
+        </div>
+        <div style="width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:.6rem;overflow-y:auto" class="custom-scroll">
+          <div class="card" style="padding:.7rem .8rem">
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.45rem;font-weight:600">Skenario Data</div>
+            <div style="display:flex;flex-wrap:wrap;gap:.35rem" id="scenarioBtns"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem;font-weight:600">Hasil Statistik</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.6rem">
+              <div><div style="font-size:.68rem;color:var(--muted)">Jumlah Data (n)</div><div id="statN" style="font-size:1.2rem;font-weight:700;color:var(--accent)">0</div></div>
+              <div><div style="font-size:.68rem;color:var(--muted)">R&sup2;</div><div id="statR2" style="font-size:1.2rem;font-weight:700;color:var(--success)">&mdash;</div></div>
+            </div>
+            <div style="margin-bottom:.5rem"><div style="font-size:.68rem;color:var(--muted);margin-bottom:.15rem">Persamaan Garis</div><div id="statEq" class="formula" style="font-size:.88rem;padding:.4rem .6rem">y&#770; = &mdash;</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+              <div><div style="font-size:.68rem;color:var(--muted)">r</div><div id="statR" style="font-size:1rem;font-weight:700;color:var(--fg)">&mdash;</div></div>
+              <div><div style="font-size:.68rem;color:var(--muted)">Interpretasi r</div><div id="statInterp" style="font-size:.8rem;font-weight:600;color:var(--muted)">&mdash;</div></div>
+            </div>
+          </div>
+          <div class="card" style="padding:.6rem .8rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.45rem"><span style="font-size:.82rem">Garis Regresi</span><div id="togLine" class="toggle on" onclick="toggleOption('line')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:.82rem">Tampilkan Residual</span><div id="togResidual" class="toggle" onclick="toggleOption('residual')"></div></div>
+          </div>
+          <div class="card" style="padding:.6rem .8rem">
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.45rem;font-weight:600">Prediksi</div>
+            <div style="display:flex;gap:.4rem;align-items:center;margin-bottom:.35rem">
+              <span style="font-size:.82rem;white-space:nowrap">X =</span>
+              <input id="predX" type="number" step="any" class="lkpd-input" style="width:80px;padding:.3rem .5rem" placeholder="0">
+              <button class="btn btn-primary btn-sm" onclick="doPredict()">Hitung</button>
+            </div>
+            <div id="predResult" style="font-size:.85rem;color:var(--accent);font-weight:600;min-height:1.3em"></div>
+          </div>
+          <div style="display:flex;gap:.5rem">
+            <button class="btn btn-outline" style="flex:1" onclick="addRandomPoints()"><i class="fas fa-dice"></i> Tambah Acak</button>
+            <button class="btn btn-danger" style="flex:1" onclick="resetSimulation()"><i class="fas fa-rotate-left"></i> Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== LKPD ===== -->
+      <div id="tab-lkpd" class="tab-content" style="flex-direction:column;padding:1rem 1.5rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;flex-shrink:0">
+          <div>
+            <h2 class="font-display" style="font-size:1.2rem;font-weight:900">Lembar Kerja Peserta Didik</h2>
+            <p style="color:var(--muted);font-size:.78rem">Jawab berdasarkan hasil simulasi yang kamu lakukan</p>
+          </div>
+          <button class="btn btn-primary" onclick="autoFillLKPD()"><i class="fas fa-wand-magic-sparkles"></i> Isi Otomatis dari Simulasi</button>
+        </div>
+        <div class="custom-scroll" style="flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding-right:.3rem">
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">1. Tuliskan skenario yang kamu pilih dan jelaskan mengapa!</div><textarea id="lkpd1" class="lkpd-input" rows="2" placeholder="Jawaban..."></textarea></div>
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">2. Berapa jumlah titik data (n) yang kamu gunakan?</div><input id="lkpd2" class="lkpd-input" placeholder="Jawaban..."></div>
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">3. Tuliskan persamaan garis regresi yang diperoleh!</div><input id="lkpd3" class="lkpd-input" placeholder="y&#770; = ..."></div>
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">4. Berapa nilai koefisien korelasi (r) dan koefisien determinasi (R&sup2;)?</div><input id="lkpd4" class="lkpd-input" placeholder="r = ... , R&sup2; = ..."></div>
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">5. Interpretasikan nilai R&sup2; yang kamu peroleh dalam konteks skenario!</div><textarea id="lkpd5" class="lkpd-input" rows="2" placeholder="Jawaban..."></textarea></div>
+          <div class="card"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">6. Gunakan persamaan untuk memprediksi Y saat X = (tentukan sendiri)!</div><textarea id="lkpd6" class="lkpd-input" rows="2" placeholder="Jawaban..."></textarea></div>
+          <div class="card" style="grid-column:1/-1"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">7. Apa yang terjadi pada nilai r dan R&sup2; saat kamu menambahkan titik outlier? Jelaskan mengapa!</div><textarea id="lkpd7" class="lkpd-input" rows="2" placeholder="Jawaban..."></textarea></div>
+          <div class="card" style="grid-column:1/-1"><div style="font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:.4rem">8. Kesimpulan apa yang bisa kamu tarik dari percobaan ini? Kapan regresi linear tepat digunakan dan kapan tidak?</div><textarea id="lkpd8" class="lkpd-input" rows="2" placeholder="Jawaban..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- ===== PENGEMBANG — Redesigned ===== -->
+      <div id="tab-pengembang" class="tab-content" style="align-items:center;justify-content:center">
+        <div class="dev-container">
+          <!-- Foto Profil -->
+          <div class="dev-photo-section">
+            <div class="dev-photo-glow"></div>
+            <div class="dev-photo-dots">
+              <div class="dev-dot"></div>
+              <div class="dev-dot"></div>
+              <div class="dev-dot"></div>
+              <div class="dev-dot"></div>
+              <div class="dev-dot"></div>
+              <div class="dev-dot"></div>
+            </div>
+            <div class="dev-photo-ring">
+              <img src="https://z-cdn-media.chatglm.cn/files/e5178fa5-76c7-49a9-9f5c-bda3bb238972.png?auth_key=1882113341-9995937342bb4176b6b5532b12e40eb1-0-f89e5507a020aaef5cec591581e1d65b" alt="Siti Lailan Koem, S.Pd.">
+            </div>
+          </div>
+          <!-- Informasi -->
+          <div class="dev-info-section">
+            <div class="dev-name">Siti Lailan Koem, S.Pd.</div>
+            <div class="dev-degree">Guru Matematika SMA</div>
+            <div class="dev-role">Pengembang Media Pembelajaran Digital &mdash; Kurikulum Merdeka</div>
+            <div class="dev-divider"></div>
+            <div class="dev-bio">
+              Lab Maya Regresi Linear ini dikembangkan sebagai media pembelajaran interaktif untuk siswa SMA Kelas XII Fase F. Didesain agar siswa dapat memahami konsep regresi linear, metode kuadrat terkecil, koefisien korelasi, dan koefisien determinasi secara visual melalui eksplorasi langsung pada simulasi.
+            </div>
+            <div class="dev-badges">
+              <span class="dev-badge"><i class="fab fa-html5"></i> HTML5 Canvas</span>
+              <span class="dev-badge"><i class="fab fa-css3-alt"></i> Tailwind CSS</span>
+              <span class="dev-badge"><i class="fab fa-js"></i> JavaScript</span>
+              <span class="dev-badge"><i class="fas fa-volume-high"></i> Web Audio API</span>
+              <span class="dev-badge"><i class="fas fa-graduation-cap"></i> Kurikulum Merdeka</span>
+            </div>
+            <div class="dev-footer">
+              <div class="dev-footer-line"></div>
+              <span>&copy; 2025 &middot; Lab Maya Digital</span>
+              <div class="dev-footer-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SOUND MANAGER
+   ============================================================ */
+class SoundManager {
+  constructor(){ this.ctx=null; this.enabled=true; }
+  init(){ if(!this.ctx) this.ctx=new(window.AudioContext||window.webkitAudioContext)(); }
+  resume(){ if(this.ctx&&this.ctx.state==='suspended') this.ctx.resume(); }
+  _play(f,t,d,v){ if(!this.enabled||!this.ctx)return; this.resume(); const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.connect(g);g.connect(this.ctx.destination); o.type=t;o.frequency.value=f;g.gain.value=v; o.start();g.gain.exponentialRampToValueAtTime(0.001,this.ctx.currentTime+d);o.stop(this.ctx.currentTime+d); }
+  click(){ this._play(880,'sine',.08,.12); }
+  addPoint(){ this._play(660,'sine',.12,.15);setTimeout(()=>this._play(990,'sine',.1,.1),60); }
+  removePoint(){ this._play(330,'triangle',.15,.12); }
+  reset(){ this._play(440,'sawtooth',.25,.08);setTimeout(()=>this._play(220,'sawtooth',.3,.06),100); }
+  tab(){ this._play(1200,'sine',.05,.06); }
+  success(){ this._play(523,'sine',.12,.12);setTimeout(()=>this._play(659,'sine',.12,.12),100);setTimeout(()=>this._play(784,'sine',.2,.12),200); }
+  warning(){ this._play(400,'square',.15,.06); }
+  loadTick(){ this._play(600+Math.random()*400,'sine',.06,.05); }
+  loadDone(){ this._play(523,'sine',.15,.15);setTimeout(()=>this._play(659,'sine',.15,.15),120);setTimeout(()=>this._play(784,'sine',.25,.15),240);setTimeout(()=>this._play(1047,'sine',.35,.12),400); }
+  startApp(){ this._play(440,'sine',.1,.15);setTimeout(()=>this._play(554,'sine',.1,.15),80);setTimeout(()=>this._play(659,'sine',.1,.15),160);setTimeout(()=>this._play(880,'sine',.4,.2),240); }
+}
+const sfx=new SoundManager();
+
+/* ============================================================
+   SPLASH SCREEN
+   ============================================================ */
+function createSplashParticles(){
+  const w=document.getElementById('splashParticles');
+  for(let i=0;i<30;i++){const d=document.createElement('div');d.className='s-dot';const s=1.5+Math.random()*3;d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;bottom:-10px;background:${Math.random()>.5?'rgba(192,132,252,.7)':'rgba(251,191,209,.5)'};animation-duration:${6+Math.random()*8}s;animation-delay:${Math.random()*6}s`;w.appendChild(d);}
+}
+const loadSteps=[
+  {pct:8,text:'Memulai sistem...',step:''},
+  {pct:18,text:'Memuat modul...',step:'Inisialisasi Audio Engine'},
+  {pct:32,text:'Memuat modul...',step:'Memuat teori regresi linear'},
+  {pct:48,text:'Memproses...',step:'Menyiapkan mesin simulasi Canvas'},
+  {pct:60,text:'Memproses...',step:'Mengompilasi skenario data'},
+  {pct:75,text:'Memproses...',step:'Membangun antarmuka LKPD'},
+  {pct:88,text:'Hampir selesai...',step:'Optimasi rendering'},
+  {pct:100,text:'Siap!',step:''},
+];
+function runSplashLoading(){
+  sfx.init(); createSplashParticles(); let i=0;
+  function next(){
+    if(i>=loadSteps.length){ sfx.loadDone(); document.getElementById('startBtn').classList.add('show'); document.getElementById('splashStep').textContent='Klik tombol di bawah untuk memulai'; document.getElementById('splashStep').style.color='rgba(196,181,253,.7)'; return; }
+    const s=loadSteps[i]; document.getElementById('splashFill').style.width=s.pct+'%'; document.getElementById('splashPct').textContent=s.pct+'%'; document.getElementById('splashStatus').textContent=s.text; document.getElementById('splashStep').textContent=s.step; sfx.loadTick(); i++;
+    setTimeout(next, 280+Math.random()*420);
+  }
+  setTimeout(next, 500);
+}
+function startApp(){
+  sfx.init(); sfx.startApp();
+  const splash=document.getElementById('splash');
+  splash.classList.add('hide');
+  document.getElementById('mainApp').classList.add('show');
+  setTimeout(()=>{ splash.style.display='none'; initMainApp(); }, 900);
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let points=[], currentTab='teori', currentScenario=0, showLine=true, showResiduals=false, soundEnabled=true, canvasReady=false;
+let targetA=0,targetB=0,curA=0,curB=0,regR=0,regR2=0;
+let mouseInCanvas=false,mousePx=0,mousePy=0,hoveredIdx=-1,ripples=[];
+
+/* ============================================================
+   SKENARIO
+   ============================================================ */
+const scenarios=[
+  {name:'Jam Belajar vs Nilai',xLbl:'Jam Belajar (jam)',yLbl:'Nilai Ujian',xMin:0,xMax:10,xStep:1,yMin:0,yMax:100,yStep:20,preset:[[1,32],[2,40],[3,48],[4,58],[5,62],[6,72],[7,78],[8,85],[9,90]]},
+  {name:'Suhu vs Penjualan Es',xLbl:'Suhu (°C)',yLbl:'Penjualan (porsi)',xMin:10,xMax:40,xStep:5,yMin:0,yMax:200,yStep:40,preset:[[12,18],[15,30],[18,55],[22,78],[25,105],[28,125],[30,148],[33,162],[36,178],[38,195]]},
+  {name:'Bebas (X vs Y)',xLbl:'Variabel X',yLbl:'Variabel Y',xMin:0,xMax:10,xStep:1,yMin:0,yMax:10,yStep:1,preset:[]}
+];
+function sc(){return scenarios[currentScenario];}
+
+/* ============================================================
+   NAVIGASI TAB
+   ============================================================ */
+function switchTab(name){
+  sfx.init();sfx.tab();
+  const tabs=['teori','prosedur','simulasi','lkpd','pengembang'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  currentTab=name;
+  if(name==='simulasi'&&!canvasReady) setTimeout(initCanvas,60);
+  if(name==='simulasi') setTimeout(resizeCanvas,60);
+}
+
+/* ============================================================
+   KANVAS
+   ============================================================ */
+let canvas,ctx,cW,cH;
+const PAD={l:52,r:18,t:18,b:38};
+let plotX,plotY,plotW,plotH;
+
+function initCanvas(){
+  canvas=document.getElementById('simCanvas'); ctx=canvas.getContext('2d'); canvasReady=true;
+  buildScenarioBtns(); resizeCanvas(); attachCanvasEvents(); requestAnimationFrame(loop);
+}
+function resizeCanvas(){
+  if(!canvas)return; const wrap=document.getElementById('canvasWrap'); const r=wrap.getBoundingClientRect(); const dpr=window.devicePixelRatio||1;
+  cW=r.width;cH=r.height; canvas.width=cW*dpr;canvas.height=cH*dpr; canvas.style.width=cW+'px';canvas.style.height=cH+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0); plotX=PAD.l;plotY=PAD.t;plotW=cW-PAD.l-PAD.r;plotH=cH-PAD.t-PAD.b;
+}
+window.addEventListener('resize',()=>{if(canvasReady)resizeCanvas();});
+function d2p(dx,dy){const s=sc();return[plotX+(dx-s.xMin)/(s.xMax-s.xMin)*plotW,plotY+plotH-(dy-s.yMin)/(s.yMax-s.yMin)*plotH];}
+function p2d(px,py){const s=sc();return[s.xMin+(px-plotX)/plotW*(s.xMax-s.xMin),s.yMin+(plotH-(py-plotY))/plotH*(s.yMax-s.yMin)];}
+
+function drawCanvas(){
+  if(!ctx)return; const s=sc();
+  ctx.fillStyle='#101c16';ctx.fillRect(0,0,cW,cH); ctx.fillStyle='#0e1a14';ctx.fillRect(plotX,plotY,plotW,plotH);
+  drawGrid(s);drawAxes(s);
+  if(showResiduals&&points.length>=2)drawResiduals();
+  if(showLine&&points.length>=2)drawRegLine(s);
+  drawRipples();drawPoints();drawCrosshair(s);
+}
+function drawGrid(s){ctx.strokeStyle='#1a2a22';ctx.lineWidth=.5;for(let x=s.xMin;x<=s.xMax+.001;x+=s.xStep){const[px]=d2p(x,0);ctx.beginPath();ctx.moveTo(px,plotY);ctx.lineTo(px,plotY+plotH);ctx.stroke();}for(let y=s.yMin;y<=s.yMax+.001;y+=s.yStep){const[,py]=d2p(0,y);ctx.beginPath();ctx.moveTo(plotX,py);ctx.lineTo(plotX+plotW,py);ctx.stroke();}}
+function drawAxes(s){ctx.strokeStyle='#3d5c4a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(plotX,plotY+plotH);ctx.lineTo(plotX+plotW,plotY+plotH);ctx.stroke();ctx.beginPath();ctx.moveTo(plotX,plotY);ctx.lineTo(plotX,plotY+plotH);ctx.stroke();ctx.fillStyle='#5a7a68';ctx.font='10px Source Sans 3';ctx.textAlign='center';ctx.textBaseline='top';for(let x=s.xMin;x<=s.xMax+.001;x+=s.xStep){const[px]=d2p(x,s.yMin);ctx.fillText(x%1===0?x.toString():x.toFixed(1),px,plotY+plotH+4);}ctx.textAlign='right';ctx.textBaseline='middle';for(let y=s.yMin;y<=s.yMax+.001;y+=s.yStep){const[,py]=d2p(s.xMin,y);ctx.fillText(y%1===0?y.toString():y.toFixed(1),plotX-6,py);}ctx.fillStyle='#8aa898';ctx.font='11px Source Sans 3';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(s.xLbl,plotX+plotW/2,plotY+plotH+22);ctx.save();ctx.translate(12,plotY+plotH/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='middle';ctx.fillText(s.yLbl,0,0);ctx.restore();}
+function drawRegLine(s){const y1=curA*s.xMin+curB,y2=curA*s.xMax+curB;const[px1,py1]=d2p(s.xMin,y1),[px2,py2]=d2p(s.xMax,y2);ctx.beginPath();ctx.moveTo(px1,py1);ctx.lineTo(px2,py2);ctx.strokeStyle='rgba(34,197,94,0.25)';ctx.lineWidth=7;ctx.stroke();ctx.beginPath();ctx.moveTo(px1,py1);ctx.lineTo(px2,py2);ctx.strokeStyle='#22c55e';ctx.lineWidth=2.5;ctx.stroke();}
+function drawResiduals(){ctx.setLineDash([4,3]);ctx.lineWidth=1.3;points.forEach(p=>{const pred=curA*p[0]+curB;const[px,py]=d2p(p[0],p[1]);const[,pp]=d2p(p[0],pred);ctx.strokeStyle='rgba(239,68,68,0.55)';ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,pp);ctx.stroke();});ctx.setLineDash([]);}
+function drawPoints(){points.forEach((p,i)=>{const[px,py]=d2p(p[0],p[1]);const hov=i===hoveredIdx,r=hov?8:5.5;ctx.beginPath();ctx.arc(px,py,r+5,0,Math.PI*2);ctx.fillStyle=hov?'rgba(232,168,37,0.35)':'rgba(232,168,37,0.12)';ctx.fill();ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fillStyle=hov?'#f0b830':'#e8a825';ctx.fill();ctx.strokeStyle='#0c1210';ctx.lineWidth=1.8;ctx.stroke();});}
+function drawRipples(){ripples=ripples.filter(r=>r.op>0);ripples.forEach(r=>{r.rad+=1.8;r.op-=.025;ctx.beginPath();ctx.arc(r.x,r.y,r.rad,0,Math.PI*2);ctx.strokeStyle=`rgba(232,168,37,${Math.max(0,r.op)})`;ctx.lineWidth=1.2;ctx.stroke();});}
+function drawCrosshair(s){if(!mouseInCanvas)return;const mx=mousePx,my=mousePy;if(mx<plotX||mx>plotX+plotW||my<plotY||my>plotY+plotH)return;ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(232,168,37,0.18)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(mx,plotY);ctx.lineTo(mx,plotY+plotH);ctx.stroke();ctx.beginPath();ctx.moveTo(plotX,my);ctx.lineTo(plotX+plotW,my);ctx.stroke();ctx.setLineDash([]);const[dx,dy]=p2d(mx,my);const txt=`(${dx.toFixed(1)}, ${dy.toFixed(1)})`;ctx.font='10px Source Sans 3';ctx.fillStyle='rgba(232,168,37,0.85)';const tx=mx+12>plotX+plotW-60?mx-70:mx+12;const ty=my-10<plotY+12?my+18:my-10;ctx.fillText(txt,tx,ty);}
+
+/* ============================================================
+   KANVAS — Event
+   ============================================================ */
+function getCanvasMouse(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+function findNearPoint(mx,my,threshold){let best=-1,bestD=threshold;points.forEach((p,i)=>{const[px,py]=d2p(p[0],p[1]);const d=Math.hypot(px-mx,py-my);if(d<bestD){bestD=d;best=i;}});return best;}
+function attachCanvasEvents(){
+  canvas.addEventListener('mousedown',e=>{e.preventDefault();const[mx,my]=getCanvasMouse(e);if(mx<plotX||mx>plotX+plotW||my<plotY||my>plotY+plotH)return;const near=findNearPoint(mx,my,14);if(near>=0){points.splice(near,1);sfx.removePoint();hoveredIdx=-1;recalc();}else{const[dx,dy]=p2d(mx,my);const s=sc();const cx=Math.max(s.xMin,Math.min(s.xMax,dx));const cy=Math.max(s.yMin,Math.min(s.yMax,dy));points.push([cx,cy]);ripples.push({x:mx,y:my,rad:0,op:.7});sfx.addPoint();recalc();}});
+  canvas.addEventListener('mousemove',e=>{const[mx,my]=getCanvasMouse(e);mousePx=mx;mousePy=my;mouseInCanvas=true;hoveredIdx=findNearPoint(mx,my,14);canvas.style.cursor=hoveredIdx>=0?'pointer':'crosshair';});
+  canvas.addEventListener('mouseleave',()=>{mouseInCanvas=false;hoveredIdx=-1;});
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+/* ============================================================
+   REGRESI
+   ============================================================ */
+function recalc(){
+  const n=points.length;
+  if(n<2){targetA=0;targetB=0;regR=0;regR2=0;updateStats();return;}
+  let sx=0,sy=0,sxy=0,sx2=0,sy2=0;
+  points.forEach(p=>{sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sx2+=p[0]*p[0];sy2+=p[1]*p[1];});
+  const den=n*sx2-sx*sx;
+  if(Math.abs(den)<1e-10){targetA=0;targetB=sy/n;regR=0;regR2=0;}
+  else{targetA=(n*sxy-sx*sy)/den;targetB=(sy-targetA*sx)/n;const denR=Math.sqrt(Math.max(0,(n*sx2-sx*sx)*(n*sy2-sy*sy)));regR=denR<1e-10?0:(n*sxy-sx*sy)/denR;regR2=regR*regR;}
+  updateStats();
+  if(n>=5&&Math.abs(regR)>.9){showToast('Korelasi sangat kuat! Hebat!','ok');sfx.success();}
+}
+function updateStats(){
+  const n=points.length;document.getElementById('statN').textContent=n;
+  if(n<2){document.getElementById('statEq').innerHTML='y&#770; = &mdash;';document.getElementById('statR').textContent='\u2014';document.getElementById('statR2').textContent='\u2014';document.getElementById('statInterp').textContent='\u2014';document.getElementById('statInterp').style.color='var(--muted)';return;}
+  const aStr=curA.toFixed(3),bStr=curB>=0?'+ '+curB.toFixed(3):'\u2212 '+Math.abs(curB).toFixed(3);
+  document.getElementById('statEq').innerHTML=`y&#770; = ${aStr}x ${bStr}`;
+  document.getElementById('statR').textContent=regR.toFixed(4);document.getElementById('statR2').textContent=regR2.toFixed(4);
+  const ar=Math.abs(regR);let interp='\u2014',col='var(--muted)';
+  if(ar>=.8){interp='Sangat Kuat';col='var(--success)';}else if(ar>=.6){interp='Kuat';col='#84cc16';}else if(ar>=.4){interp='Sedang';col='var(--accent)';}else if(ar>=.2){interp='Lemah';col='#f97316';}else{interp='Sangat Lemah';col='var(--danger)';}
+  document.getElementById('statInterp').textContent=interp;document.getElementById('statInterp').style.color=col;
+}
+
+/* ============================================================
+   KONTROL
+   ============================================================ */
+function buildScenarioBtns(){const w=document.getElementById('scenarioBtns');w.innerHTML='';scenarios.forEach((s,i)=>{const b=document.createElement('button');b.className='scenario-btn'+(i===currentScenario?' active':'');b.textContent=s.name;b.onclick=()=>selectScenario(i);w.appendChild(b);});}
+function selectScenario(i){sfx.click();currentScenario=i;document.querySelectorAll('.scenario-btn').forEach((b,j)=>b.classList.toggle('active',j===i));resetSimulation();}
+function toggleOption(opt){sfx.click();if(opt==='line'){showLine=!showLine;document.getElementById('togLine').classList.toggle('on',showLine);}if(opt==='residual'){showResiduals=!showResiduals;document.getElementById('togResidual').classList.toggle('on',showResidual);}}
+function addRandomPoints(){sfx.init();sfx.addPoint();const s=sc();const cnt=5;const xR=s.xMax-s.xMin,yR=s.yMax-s.yMin;let slope=(yR/xR)*.5;if(s.preset.length>=2){const p0=s.preset[0],p1=s.preset[s.preset.length-1];slope=(p1[1]-p0[1])/Math.max(.01,p1[0]-p0[0]);}for(let i=0;i<cnt;i++){const x=s.xMin+Math.random()*xR*.9+xR*.05;const noise=(Math.random()-.5)*yR*.2;let y=slope*(x-s.xMin)+s.yMin+yR*.1+noise;y=Math.max(s.yMin,Math.min(s.yMax,y));const[px,py]=d2p(x,y);points.push([x,y]);ripples.push({x:px,y:py,rad:0,op:.5});}recalc();showToast(`${cnt} titik data ditambahkan`,'ok');}
+function resetSimulation(){sfx.reset();points=[];ripples=[];targetA=0;targetB=0;curA=0;curB=0;regR=0;regR2=0;hoveredIdx=-1;updateStats();document.getElementById('predResult').textContent='';showToast('Simulasi direset','warn');}
+function doPredict(){sfx.click();const val=parseFloat(document.getElementById('predX').value);if(isNaN(val)){showToast('Masukkan nilai X yang valid','err');sfx.warning();return;}if(points.length<2){showToast('Tambahkan minimal 2 titik data','err');sfx.warning();return;}const pred=curA*val+curB;document.getElementById('predResult').innerHTML=`y&#770; = <strong>${pred.toFixed(3)}</strong>`;}
+function toggleSound(){sfx.init();soundEnabled=!soundEnabled;sfx.enabled=soundEnabled;const icon=document.querySelector('#soundToggle i');icon.className=soundEnabled?'fas fa-volume-high':'fas fa-volume-xmark';if(soundEnabled)sfx.click();}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimer=null;
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast toast-'+type+' show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
+
+/* ============================================================
+   LKPD
+   ============================================================ */
+function autoFillLKPD(){
+  sfx.init();sfx.click();const n=points.length;const s=sc();
+  if(n<2){showToast('Tambahkan minimal 2 titik di Simulasi terlebih dahulu!','err');sfx.warning();return;}
+  document.getElementById('lkpd1').value=`Saya memilih skenario "${s.name}" karena representatif untuk menganalisis hubungan linear antara ${s.xLbl} dan ${s.yLbl}.`;
+  document.getElementById('lkpd2').value=`n = ${n} titik data`;
+  const aStr=curA.toFixed(3),bAbs=Math.abs(curB).toFixed(3),bSign=curB>=0?'+':'\u2212';
+  document.getElementById('lkpd3').value=`y\u0302 = ${aStr}x ${bSign} ${bAbs}`;
+  document.getElementById('lkpd4').value=`r = ${regR.toFixed(4)}, R\u00B2 = ${regR2.toFixed(4)} (${(regR2*100).toFixed(1)}%)`;
+  const ar=Math.abs(regR);let strength=ar>=.8?'sangat kuat':ar>=.6?'kuat':ar>=.4?'sedang':ar>=.2?'lemah':'sangat lemah';
+  document.getElementById('lkpd5').value=`Nilai R\u00B2 = ${regR2.toFixed(4)} artinya ${(regR2*100).toFixed(1)}% variasi ${s.yLbl} dapat dijelaskan oleh ${s.xLbl}. Hubungan tergolong ${strength}.`;
+  const midX=(s.xMin+s.xMax)/2;const predY=curA*midX+curB;
+  document.getElementById('lkpd6').value=`Saat X = ${midX.toFixed(1)}, prediksi Y\u0302 = ${aStr} \u00D7 ${midX.toFixed(1)} ${bSign} ${bAbs} = ${predY.toFixed(3)}`;
+  showToast('Data simulasi berhasil dimasukkan ke LKPD','ok');sfx.success();
+}
+
+/* ============================================================
+   LOOP ANIMASI
+   ============================================================ */
+function loop(){curA+=(targetA-curA)*.1;curB+=(targetB-curB)*.1;if(canvasReady&&currentTab==='simulasi')drawCanvas();requestAnimationFrame(loop);}
+
+/* ============================================================
+   PARTIKEL LATAR
+   ============================================================ */
+function createParticles(){const w=document.getElementById('particles');for(let i=0;i<15;i++){const p=document.createElement('div');p.className='particle';p.style.left=Math.random()*100+'%';p.style.animationDelay=Math.random()*10+'s';p.style.animationDuration=(7+Math.random()*6)+'s';p.style.width=p.style.height=(1.5+Math.random()*2)+'px';w.appendChild(p);}}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function initMainApp(){createParticles();if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.getElementById('particles').style.display='none';}
+window.addEventListener('DOMContentLoaded',()=>runSplashLoading());
+</script>
+</body>
+</html>
